@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!--
+  STARTER FOR A NEW FEATURE PAGE
+  1. Copy this file and rename it, e.g. uv-protection.html
+  2. Replace every "my-feature" below with your feature's id (e.g. uv-protection)
+  3. Create css/my-feature.css and js/my-feature/main.js (or delete those lines if not needed)
+  4. Add the page to NAV_LINKS in js/navbar.js
+  5. Optional: <body class="fit-screen"> makes the page fill the window with no scrollbar on
+     desktop (see css/base.css); then make one part of your page stretch (flex: 1; min-height: 0)
+  6. Delete this comment
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Feature · Kacamatamoo</title>
+  <meta name="description" content="One sentence about this tool." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/my-feature.css" />
+
+  <!-- Only needed if the page uses 3D (Three.js) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Floating navbar (shared markup lives in js/navbar.js) -->
+  <div id="site-navbar" data-active="my-feature"></div>
+  <script src="js/navbar.js"></script>
+
+  <main class="page">
+    <section class="intro">
+      <h1>My Feature</h1>
+      <p>Short description of what this tool shows.</p>
+    </section>
+
+    <section class="card" style="padding: 24px;">
+      <!-- Feature content goes here -->
+    </section>
+  </main>
+
+  <script type="module" src="js/my-feature/main.js"></script>
+</body>
+</html>
