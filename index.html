@@ -4,11 +4,15 @@
   <meta charset="UTF-8" />
   <title>Kacamatamoo</title>
   <!--
-    Site entry point. For now it sends visitors straight to the first tool.
-    Later this can become a home page that lists all the tools.
+    Site entry point (edu.kacamatamoo.co.id/). For now it sends visitors
+    straight to the first tool. Later this can become a home page that lists all the tools.
   -->
-  <meta http-equiv="refresh" content="0; url=lens_thickness.html" />
-  <link rel="canonical" href="lens_thickness.html" />
+  <script>
+    // Clean address on the live site, .html when running locally (Live Server)
+    const isLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+    location.replace(isLocal ? 'lens_thickness.html' : 'lens_thickness');
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=lens_thickness.html" /></noscript>
 </head>
 <body>
   <p><a href="lens_thickness.html">Go to Lens Thickness</a></p>

@@ -7,16 +7,23 @@
  *   <script src="js/navbar.js"></script>
  *
  * `data-active` is the `id` of the tab to highlight (from NAV_LINKS).
- * To add a new page: create the .html file and add one entry below.
+ * To add a new page: create the .html file and add one entry below
+ * (href without ".html", e.g. 'uv_protection' for uv_protection.html).
  * ================================================================== */
 
 (function () {
+  // href = page file name WITHOUT ".html". The live site (GitHub Pages,
+  // edu.kacamatamoo.co.id) shows clean addresses like /lens_thickness;
+  // when running locally (Live Server) ".html" is added automatically.
   const NAV_LINKS = [
-    { id: 'lens-thickness', label: 'Lens Thickness', href: 'lens_thickness.html' },
+    { id: 'lens-thickness', label: 'Lens Thickness', href: 'lens_thickness' },
     // { id: 'xxx',            label: 'XXX',            href: '#', comingSoon: true },
   ];
 
-  const HOME_HREF = 'index.html';
+  const isLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+  const pageUrl = (href) => (href === '#' || !isLocal ? href : `${href}.html`);
+
+  const HOME_HREF = isLocal ? 'index.html' : './';
 
   const host = document.getElementById('site-navbar');
   if (!host) return;
@@ -25,7 +32,7 @@
   const tabs = NAV_LINKS.map((link) => {
     const isActive = link.id === active;
     const attrs = [
-      `href="${link.href}"`,
+      `href="${pageUrl(link.href)}"`,
       `class="nav-tab${isActive ? ' is-active' : ''}"`,
       isActive ? 'aria-current="page"' : '',
       link.comingSoon ? 'title="Coming soon"' : '',

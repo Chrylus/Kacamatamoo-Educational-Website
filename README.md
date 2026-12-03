@@ -6,6 +6,15 @@ Interactive tools that explain eyeglasses. Each tool is its own page with a shar
 |---|---|
 | Lens Thickness – compare lens thickness by sphere, cylinder and index, in 3D | `lens_thickness.html` |
 
+## Live site
+
+**https://edu.kacamatamoo.co.id/lens_thickness**
+
+Hosted on GitHub Pages (repository `Chrylus/Kacamatamoo-Educational-Website`, branch `main`, root folder).
+The `CNAME` file holds the domain; Cloudflare DNS has `CNAME edu → chrylus.github.io`.
+To update the live site: commit and push to `main` (e.g. with GitHub Desktop); it goes live in 1–2 minutes.
+Pages are linked without `.html` (`lens_thickness`); `js/navbar.js` adds `.html` automatically when running locally.
+
 ## Run it locally
 
 The pages use JavaScript modules, so they must be served over `http://`; opening an `.html` file by double-click won't work.
