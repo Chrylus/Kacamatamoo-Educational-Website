@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SHAPES, FRAME_STYLES, LENS_ONLY_DIAMETER, buildLens, buildRim, lensSeatOffset } from './geometry.js';
-import { STANDARD } from './optics.js';
+import { STANDARD, EDGE_DISTANCE } from './optics.js';
 
 /* ------------------------------------------------------------------ *
  * Shared helpers
@@ -79,12 +79,9 @@ function makeLensObject(built, materials) {
   return group;
 }
 
-/** Radius (mm) where Lens Only thickness is measured and the red ring is drawn: 70 / 2. */
-export const MEASURE_RADIUS = LENS_ONLY_DIAMETER / 2;
-
 /**
- * Red ring at radius r (mm) from the optical centre, on the front and back
- * surfaces, marking where the edge thickness is measured.
+ * Transparent red ring at radius r (mm) from the optical centre, on the front and
+ * back surfaces. Drawn at y = 30 mm, where the spreadsheet measures its Edge.
  */
 function makeMeasureRing(lens, r, mat, segs = 160) {
   const group = new THREE.Group();
@@ -174,7 +171,7 @@ export class DualLensViewer extends Viewer {
     this.controls.rotateSpeed = 0.8;
 
     this.materials = lensMaterials(this.envMap);
-    this.ringMat = new THREE.MeshBasicMaterial({ color: COLORS.marker });
+    this.ringMat = new THREE.MeshBasicMaterial({ color: COLORS.marker, transparent: true, opacity: 0.25, depthWrite: false });
     this.scenes = [new THREE.Scene(), new THREE.Scene()];
     this.groups = [new THREE.Group(), new THREE.Group()];
     this.scenes.forEach((s, i) => {
@@ -194,10 +191,12 @@ export class DualLensViewer extends Viewer {
       // centre the lens on the origin so it spins around its middle
       built.geometry.computeBoundingBox();
       obj.position.z = -built.geometry.boundingBox.getCenter(new THREE.Vector3()).z;
-      obj.add(makeMeasureRing(lens, MEASURE_RADIUS, this.ringMat));
+      obj.add(makeMeasureRing(lens, EDGE_DISTANCE, this.ringMat));
       this.groups[i].add(obj);
-      // readout: spreadsheet formula at r = 35 mm (half the 70 mm lens), strongest meridian
-      return { edge: lens.edgeAt(MEASURE_RADIUS), center: lens.ct };
+      // readouts use the spreadsheet formula (strongest meridian):
+      //   edge  = at the 70 mm lens edge (r = 35 mm)
+      //   ring  = at y = 30 mm, the spreadsheet's Edge column
+      return { edge: lens.edgeAt(LENS_ONLY_DIAMETER / 2), ring: lens.edge, center: lens.ct };
     });
   }
 

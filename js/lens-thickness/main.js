@@ -1,8 +1,8 @@
 import {
-  INDICES, DEFAULT_AXIS, STANDARD,
+  INDICES, DEFAULT_AXIS, STANDARD, DECENTRATION, EDGE_DISTANCE,
   makeLens, curveRadius, sagitta, kombinasi, formatSphere, formatAxis,
 } from './optics.js';
-import { DualLensViewer, FrameViewer, MEASURE_RADIUS } from './viewers.js';
+import { DualLensViewer, FrameViewer } from './viewers.js';
 import { LENS_ONLY_DIAMETER } from './geometry.js';
 
 /* ------------------------------------------------------------------ *
@@ -30,7 +30,7 @@ const state = {
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const mm = (v) => `${v.toFixed(1)} mm`;
+const mm = (v) => `${v.toFixed(2)} mm`;
 
 /* ------------------------------------------------------------------ *
  * Viewers
@@ -167,7 +167,8 @@ function writeLensInfo(eye, rx, thick) {
   $('.lens-sphere', box).textContent = rx.cylinder
     ? `${formatSphere(rx.sphere)} Sph  ${formatSphere(rx.cylinder)} Cyl`
     : `${formatSphere(rx.sphere)}  Sphere`;
-  $('.lens-thick', box).textContent = `Edge ${mm(thick.edge)} · Centre ${mm(thick.center)}`;
+  $('.lens-thick', box).textContent = `Edge Ø ${LENS_ONLY_DIAMETER} ${mm(thick.edge)} · Centre ${mm(thick.center)}`;
+  $('.lens-ring', box).lastChild.textContent = `At ${EDGE_DISTANCE} mm ${mm(thick.ring)}`;
 }
 
 /** "-5.00" or, with cylinder, "-5.00 / -1.50 × 180" (standard Rx notation). */
@@ -201,7 +202,8 @@ document.addEventListener('click', (e) => {
 
 /** Worked example with the current prescriptions, step by step as in the spreadsheet. */
 function writeInfoExample(lenses) {
-  const y = MEASURE_RADIUS;
+  const y = EDGE_DISTANCE;
+  const yEdge = LENS_ONLY_DIAMETER / 2;
   const f2 = (v) => v.toFixed(2);
   const rows = ['left', 'right'].map((eye) => {
     const L = lenses[eye];
@@ -217,14 +219,17 @@ function writeInfoExample(lenses) {
       const sag = sagitta(L.H, y, n);
       lines.push(`R = (${n.toFixed(2)} − 1) × 1000 ÷ ${f2(Math.abs(L.H))} = ${f2(R)} mm`);
       lines.push(`sag = ${f2(R)} − √(${f2(R)}² − ${y}²) = ${f2(sag)} mm`);
-      lines.push(`Edge = ${f2(L.ct)} ${L.H < 0 ? '+' : '−'} ${f2(sag)} = <b>${f2(L.edgeAt(y))} mm</b>`);
+      const sign = L.H < 0 ? '+' : '−';
+      lines.push(`Edge at ${y} mm = ${f2(L.ct)} ${sign} ${f2(sag)} = <b>${f2(L.edge)} mm</b> (spreadsheet Edge)`);
+      const sag70 = sagitta(L.H, yEdge, n);
+      lines.push(`Edge Ø ${LENS_ONLY_DIAMETER} (y = ${yEdge}) = ${f2(L.ct)} ${sign} ${f2(sag70)} = <b>${f2(L.edgeAt(yEdge))} mm</b>`);
     } else {
       lines.push(`Plano: Edge = Centre = <b>${f2(L.ct)} mm</b>`);
     }
     return `<p><b>${name}</b> · ${rxText(L)} · n ${n.toFixed(2)} · Centre ${f2(L.ct)} mm<br>${lines.join('<br>')}</p>`;
   });
   $('#infoExample').innerHTML =
-    `<h5>Your lenses, Ø ${STANDARD.diameter} mm (y = ${y} mm, the red ring)</h5>${rows.join('')}` +
+    `<h5>Your lenses (PD ${STANDARD.pd} · Ø ${STANDARD.diameter} mm · decentration ${DECENTRATION} mm · y = ${y} mm, the red ring)</h5>${rows.join('')}` +
     `<p class="info-note">In a Frame uses the same formula at every point of the frame shape; the thickest point is marked with a red dot.</p>`;
 }
 

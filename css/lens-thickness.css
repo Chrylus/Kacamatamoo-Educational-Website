@@ -55,7 +55,10 @@
   gap: 10px;
 }
 .slider-end { font-size: 17px; line-height: 18px; flex: 0 0 auto; }
-.slider-end:last-child { min-width: 3.3em; } /* keeps sphere and cylinder tracks the same length */
+/* both ends get the same fixed width, so the sphere, cylinder and axis tracks
+   are the same length whatever the end text is ("-0.00", "0°", "180°") */
+.slider-end { min-width: 3.3em; }
+.slider-end:first-child { text-align: right; }
 
 .slider-wrap {
   position: relative;
@@ -291,9 +294,22 @@ body.viewer-expanded { overflow: hidden; }
   color: var(--muted);
   pointer-events: none;
 }
-.drag-hint .dot {
+.drag-hint .dot,
+.lens-ring .dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   background: #e5383b; vertical-align: middle; margin-right: 2px;
+}
+.lens-ring .dot { opacity: 0.4; margin-right: 5px; }
+
+/* thickness at the red ring (30 mm from the optical centre, the spreadsheet's Edge) */
+.lens-ring {
+  margin-top: 4px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--navy);
+  background: rgba(229, 56, 59, 0.12);
+  padding: 3px 10px;
+  border-radius: 999px;
 }
 
 .float-label {
@@ -347,7 +363,7 @@ body.viewer-expanded { overflow: hidden; }
   .viewer { min-height: 0; padding: 14px; }
   .stage { min-height: 340px; }
   .lens-sphere { font-size: 16px; }
-  .lens-thick { font-size: 10.5px; white-space: nowrap; padding: 3px 8px; }
+  .lens-thick, .lens-ring { font-size: 10.5px; white-space: nowrap; padding: 3px 8px; }
   .lens-index { font-size: 11px; }
   .frame-readout { flex-direction: column; align-items: flex-start; gap: 6px; }
   .frame-readout strong { font-size: 13px; }
