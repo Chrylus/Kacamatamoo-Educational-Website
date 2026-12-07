@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SHAPES, FRAME_STYLES, LENS_ONLY_DIAMETER, buildLens, buildRim, lensSeatOffset } from './geometry.js';
+import { STANDARD } from './optics.js';
 
 /* ------------------------------------------------------------------ *
  * Shared helpers
@@ -78,6 +79,31 @@ function makeLensObject(built, materials) {
   return group;
 }
 
+/** Radius (mm) where Lens Only thickness is measured and the red ring is drawn: 70 / 2. */
+export const MEASURE_RADIUS = LENS_ONLY_DIAMETER / 2;
+
+/**
+ * Red ring at radius r (mm) from the optical centre, on the front and back
+ * surfaces, marking where the edge thickness is measured.
+ */
+function makeMeasureRing(lens, r, mat, segs = 160) {
+  const group = new THREE.Group();
+  const front = [], back = [];
+  for (let j = 0; j < segs; j++) {
+    const t = (j / segs) * Math.PI * 2;
+    const x = r * Math.cos(t), y = r * Math.sin(t);
+    front.push(new THREE.Vector3(x, y, lens.frontZ(r) + 0.05));
+    back.push(new THREE.Vector3(x, y, lens.backZ(x, y) - 0.05));
+  }
+  for (const pts of [front, back]) {
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.45, 8, true), mat);
+    mesh.renderOrder = 3;
+    group.add(mesh);
+  }
+  return group;
+}
+
 function disposeGroup(group) {
   group.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
@@ -148,6 +174,7 @@ export class DualLensViewer extends Viewer {
     this.controls.rotateSpeed = 0.8;
 
     this.materials = lensMaterials(this.envMap);
+    this.ringMat = new THREE.MeshBasicMaterial({ color: COLORS.marker });
     this.scenes = [new THREE.Scene(), new THREE.Scene()];
     this.groups = [new THREE.Group(), new THREE.Group()];
     this.scenes.forEach((s, i) => {
@@ -167,8 +194,10 @@ export class DualLensViewer extends Viewer {
       // centre the lens on the origin so it spins around its middle
       built.geometry.computeBoundingBox();
       obj.position.z = -built.geometry.boundingBox.getCenter(new THREE.Vector3()).z;
+      obj.add(makeMeasureRing(lens, MEASURE_RADIUS, this.ringMat));
       this.groups[i].add(obj);
-      return { edge: built.maxEdge.t, center: lens.ct };
+      // readout: spreadsheet formula at r = 35 mm (half the 70 mm lens), strongest meridian
+      return { edge: lens.edgeAt(MEASURE_RADIUS), center: lens.ct };
     });
   }
 
@@ -215,7 +244,7 @@ export class DualLensViewer extends Viewer {
  * ------------------------------------------------------------------ */
 
 const LENS_SPACING = 34; // mm from bridge centre to each lens box centre
-const PD_HALF = 31; // mm, half pupillary distance -> optical centre is 3 mm nasal
+const PD_HALF = STANDARD.pd / 2; // mm, half of the fixed PD 64 -> optical centre is 2 mm nasal
 const DOUBLE_BRIDGE_SHAPES = ['aviator']; // shapes that get a second (top) bridge bar
 
 export class FrameViewer extends Viewer {

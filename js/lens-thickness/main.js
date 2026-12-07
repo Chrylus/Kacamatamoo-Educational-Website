@@ -1,5 +1,8 @@
-import { INDICES, CYL_AXIS, makeLens, edgeThickness, formatSphere } from './optics.js';
-import { DualLensViewer, FrameViewer } from './viewers.js';
+import {
+  INDICES, DEFAULT_AXIS, STANDARD,
+  makeLens, curveRadius, sagitta, kombinasi, formatSphere, formatAxis,
+} from './optics.js';
+import { DualLensViewer, FrameViewer, MEASURE_RADIUS } from './viewers.js';
 import { LENS_ONLY_DIAMETER } from './geometry.js';
 
 /* ------------------------------------------------------------------ *
@@ -8,13 +11,20 @@ import { LENS_ONLY_DIAMETER } from './geometry.js';
 
 const POWER_STEP = 0.25; // slider value × 0.25 = dioptres (sphere and cylinder)
 
+/** How each slider maps to its value (data-key on the input). */
+const SLIDERS = {
+  sphere: { toValue: (s) => -s * POWER_STEP, toSlider: (v) => Math.round(-v / POWER_STEP), format: formatSphere, unit: 'dioptres' },
+  cylinder: { toValue: (s) => -s * POWER_STEP, toSlider: (v) => Math.round(-v / POWER_STEP), format: formatSphere, unit: 'dioptres' },
+  axis: { toValue: (s) => s, toSlider: (v) => v, format: formatAxis, unit: 'degrees' },
+};
+
 const state = {
   mode: 'lens', // 'lens' | 'frame'
   material: 'acetate',
   shape: 'round',
   eyes: {
-    left: { sphere: -5.0, cylinder: 0, index: 1.74 },
-    right: { sphere: -2.5, cylinder: 0, index: 1.5 },
+    left: { sphere: -5.0, cylinder: 0, axis: DEFAULT_AXIS, index: 1.74 },
+    right: { sphere: -2.5, cylinder: 0, axis: DEFAULT_AXIS, index: 1.5 },
   },
 };
 
@@ -58,17 +68,18 @@ for (const card of $$('.rx')) {
   }
   syncIndexButtons(group, state.eyes[eye].index);
 
-  // power sliders (sphere, cylinder) – data-key says which value each one sets
+  // sliders (sphere, cylinder, axis) – data-key says which value each one sets
   for (const slider of $$('input.power', card)) {
     const key = slider.dataset.key;
+    const conf = SLIDERS[key];
     const bubble = $(`.slider-bubble[for="${slider.id}"]`, card);
-    slider.value = Math.round(-state.eyes[eye][key] / POWER_STEP);
+    slider.value = conf.toSlider(state.eyes[eye][key]);
     slider.addEventListener('input', () => {
-      state.eyes[eye][key] = -Number(slider.value) * POWER_STEP;
-      positionBubble(slider, bubble);
+      state.eyes[eye][key] = conf.toValue(Number(slider.value));
+      positionBubble(slider, bubble, conf);
       update();
     });
-    positionBubble(slider, bubble);
+    positionBubble(slider, bubble, conf);
   }
 }
 
@@ -80,14 +91,14 @@ function syncIndexButtons(group, value) {
   }
 }
 
-function positionBubble(slider, bubble) {
+function positionBubble(slider, bubble, conf) {
   const min = Number(slider.min), max = Number(slider.max);
   const pct = (Number(slider.value) - min) / (max - min);
   const thumb = 16;
   bubble.style.left = `calc(${pct * 100}% + ${thumb / 2 - pct * thumb}px)`;
-  const v = formatSphere(-Number(slider.value) * POWER_STEP);
+  const v = conf.format(conf.toValue(Number(slider.value)));
   bubble.textContent = v;
-  slider.setAttribute('aria-valuetext', `${v} dioptres`);
+  slider.setAttribute('aria-valuetext', `${v} ${conf.unit}`);
 }
 
 /* ------------------------------------------------------------------ *
@@ -131,7 +142,7 @@ function update() {
 }
 
 function render() {
-  const lensFor = ({ sphere, index, cylinder }) => makeLens(sphere, index, cylinder);
+  const lensFor = ({ sphere, index, cylinder, axis }) => makeLens(sphere, index, cylinder, axis);
   const left = lensFor(state.eyes.left);
   const right = lensFor(state.eyes.right);
   writeInfoExample({ left, right });
@@ -160,9 +171,9 @@ function writeLensInfo(eye, rx, thick) {
 }
 
 /** "-5.00" or, with cylinder, "-5.00 / -1.50 × 180" (standard Rx notation). */
-function rxText({ sphere, cylinder }) {
+function rxText({ sphere, cylinder, axis }) {
   return cylinder
-    ? `${formatSphere(sphere)} / ${formatSphere(cylinder)} × ${CYL_AXIS}`
+    ? `${formatSphere(sphere)} / ${formatSphere(cylinder)} × ${Math.round(axis)}`
     : formatSphere(sphere);
 }
 
@@ -188,24 +199,32 @@ document.addEventListener('click', (e) => {
   if (!infoPanel.hidden && !infoPanel.contains(e.target)) setInfoOpen(false);
 });
 
-/** Worked example for the round Lens Only lens, at its edge (r = diameter / 2). */
+/** Worked example with the current prescriptions, step by step as in the spreadsheet. */
 function writeInfoExample(lenses) {
-  const r = LENS_ONLY_DIAMETER / 2;
+  const y = MEASURE_RADIUS;
   const f2 = (v) => v.toFixed(2);
-  const sum = (ct, F, n) =>
-    `${f2(ct)} − (${f2(F)} × ${r} × ${r}) ÷ 2000(${n.toFixed(2)} − 1) = <b>${f2(edgeThickness(ct, F, r, n))} mm</b>`;
   const rows = ['left', 'right'].map((eye) => {
     const L = lenses[eye];
     const n = L.index;
     const name = eye === 'left' ? 'Left' : 'Right';
-    const lines = [`ET = ${sum(L.ct, L.sphere, n)}${L.cylinder ? ' (left/right edge, F = Sphere)' : ''}`];
+    const lines = [];
     if (L.cylinder) {
-      lines.push(`ET = ${sum(L.ct, L.sphere + L.cylinder, n)} (top/bottom edge, F = Sphere + Cylinder)`);
+      lines.push(`Power at 180° = ${f2(L.sphere)} + ${f2(L.cylinder)} × sin²(${Math.round(L.axis)}°) = ${f2(kombinasi(L.sphere, L.cylinder, L.axis))} D`);
     }
-    return `<p><b>${name}</b> · ${rxText(state.eyes[eye])} · n ${n.toFixed(2)} · CT ${f2(L.ct)} mm<br>${lines.join('<br>')}</p>`;
+    lines.push(`F (strongest meridian) = ${f2(L.H)} D`);
+    if (L.H) {
+      const R = curveRadius(L.H, n);
+      const sag = sagitta(L.H, y, n);
+      lines.push(`R = (${n.toFixed(2)} − 1) × 1000 ÷ ${f2(Math.abs(L.H))} = ${f2(R)} mm`);
+      lines.push(`sag = ${f2(R)} − √(${f2(R)}² − ${y}²) = ${f2(sag)} mm`);
+      lines.push(`Edge = ${f2(L.ct)} ${L.H < 0 ? '+' : '−'} ${f2(sag)} = <b>${f2(L.edgeAt(y))} mm</b>`);
+    } else {
+      lines.push(`Plano: Edge = Centre = <b>${f2(L.ct)} mm</b>`);
+    }
+    return `<p><b>${name}</b> · ${rxText(L)} · n ${n.toFixed(2)} · Centre ${f2(L.ct)} mm<br>${lines.join('<br>')}</p>`;
   });
   $('#infoExample').innerHTML =
-    `<h5>Your lenses, ${LENS_ONLY_DIAMETER} mm round (r = ${r} mm)</h5>${rows.join('')}` +
+    `<h5>Your lenses, Ø ${STANDARD.diameter} mm (y = ${y} mm, the red ring)</h5>${rows.join('')}` +
     `<p class="info-note">In a Frame uses the same formula at every point of the frame shape; the thickest point is marked with a red dot.</p>`;
 }
 

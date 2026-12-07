@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { STANDARD } from './optics.js';
 
 /* ------------------------------------------------------------------ *
  * Frame shapes
@@ -15,8 +16,8 @@ const superellipse = (a, b, n) => (t) => {
 
 const lobe = (t, dir, power) => Math.pow(Math.max(0, Math.cos(t - dir)), power);
 
-/** Diameter (mm) of the round lens shown in Lens Only mode. */
-export const LENS_ONLY_DIAMETER = 70;
+/** Diameter (mm) of the round lens shown in Lens Only mode: the fixed lens diameter (70). */
+export const LENS_ONLY_DIAMETER = STANDARD.diameter;
 
 export const SHAPES = {
   // Lens-only mode: plain round lens of LENS_ONLY_DIAMETER.
