@@ -17,6 +17,7 @@
   // when running locally (Live Server) ".html" is added automatically.
   const NAV_LINKS = [
     { id: 'lens-thickness', label: 'Lens Thickness', href: 'lens_thickness' },
+    { id: 'lens-thickness', label: 'Lens Thickness', href: 'lens_thickness' }
     // { id: 'xxx',            label: 'XXX',            href: '#', comingSoon: true },
   ];
 
