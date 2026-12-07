@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <!-- Kacamatamoo: the bridged "OO" from the wordmark, read as glasses -->
+  <rect width="192" height="192" rx="42" fill="#141b47"/>
+  <rect x="80" y="89" width="32" height="14" fill="#62bfc1"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="
+    M52 58 a36 38 0 1 0 0.01 0 Z M42 76 h20 a8 8 0 0 1 8 8 v24 a8 8 0 0 1 -8 8 h-20 a8 8 0 0 1 -8 -8 v-24 a8 8 0 0 1 8 -8 Z
+    M140 58 a36 38 0 1 0 0.01 0 Z M130 76 h20 a8 8 0 0 1 8 8 v24 a8 8 0 0 1 -8 8 h-20 a8 8 0 0 1 -8 -8 v-24 a8 8 0 0 1 8 -8 Z"/>
+</svg>
