@@ -242,9 +242,29 @@ export class DualLensViewer extends Viewer {
  * viewer's LEFT (standard optical convention).
  * ------------------------------------------------------------------ */
 
-const LENS_SPACING = 34; // mm from bridge centre to each lens box centre
-const PD_HALF = STANDARD.pd / 2; // mm, half of the fixed PD 64 -> optical centre is 2 mm nasal
+const LENS_SPACING = 34; // mm from bridge centre to each lens's outline centre
 const DOUBLE_BRIDGE_SHAPES = ['aviator']; // shapes that get a second (top) bridge bar
+
+/**
+ * Frame size of a shape, measured from its outline (boxing system):
+ *   a   = lens width (horizontal box size)
+ *   b   = lens height (vertical box size)
+ *   dbl = bridge, the distance between the two lenses at their nasal edges
+ * Printed on frames as "a □ dbl".
+ */
+export function frameSize(shape, segs = 720) {
+  const outline = SHAPES[shape];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let j = 0; j < segs; j++) {
+    const t = (j / segs) * Math.PI * 2;
+    const r = outline(t);
+    const x = r * Math.cos(t), y = r * Math.sin(t);
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  // canonical coords: -x is nasal, so the nasal edge sits LENS_SPACING + minX from the bridge centre
+  return { a: maxX - minX, b: maxY - minY, dbl: 2 * (LENS_SPACING + minX) };
+}
 
 export class FrameViewer extends Viewer {
   constructor(container, labels) {
@@ -277,14 +297,16 @@ export class FrameViewer extends Viewer {
   }
 
   /**
-   * @param {{left:object,right:object,material:'acetate'|'titanium',shape:string}} cfg
+   * @param {{left:object,right:object,material:'acetate'|'titanium',shape:string,pd?:number}} cfg
+   *   pd = pupillary distance (mm); each optical centre sits pd / 2 from the bridge centre
    */
-  setConfig({ left, right, material, shape }) {
+  setConfig({ left, right, material, shape, pd = STANDARD.pd }) {
     disposeGroup(this.glasses);
     const outline = SHAPES[shape];
     const style = FRAME_STYLES[material];
     const frameMat = this.frameMats[material];
-    const oc = { x: -(LENS_SPACING - PD_HALF), y: 0 };
+    // optical centre relative to the lens outline centre (canonical: -x = nasal)
+    const oc = { x: pd / 2 - LENS_SPACING, y: 0 };
     this.labelAnchors = [];
 
     // wearer's right lens on viewer's left (x < 0, mirrored), left lens on x > 0

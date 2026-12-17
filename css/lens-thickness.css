@@ -25,6 +25,17 @@
 .controls { grid-area: controls; display: flex; flex-direction: column; gap: 18px; }
 .viewer { grid-area: viewer; }
 
+/* Frame & PD card: In a Frame mode only */
+.fit-card { display: none; }
+.layout[data-mode="frame"] .fit-card { display: block; }
+.rx-row.rx-row-size { align-items: center; margin-bottom: 6px; }
+/* indent by the slider's left end label (3.3em at 17px) + the slider-row gap,
+   so the frame size lines up with the start of the PD slider below */
+.frame-size { display: flex; flex-direction: column; gap: 2px; padding-left: calc(17px * 3.3 + 10px); }
+.frame-size-main { display: flex; align-items: baseline; gap: 10px; }
+.frame-size strong { font-family: var(--font-head); font-weight: 600; font-size: 20px; line-height: 1.2; color: var(--navy); }
+.frame-size span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+
 .frame-options .seg[data-group="material"] { flex: 0 0 auto; min-width: 290px; }
 .frame-options .seg[data-group="shape"] { flex: 1; }
 
@@ -383,6 +394,8 @@ body.viewer-expanded { overflow: hidden; }
     gap: 16px 32px;
   }
   .fit-screen .controls { gap: 16px; min-height: 0; }
+  /* the extra Frame & PD card can make the column taller than short screens: scroll it rather than clip */
+  .fit-screen .layout[data-mode="frame"] .controls { overflow-y: auto; }
   .fit-screen .viewer { min-height: 0; }
   .fit-screen .stage { min-height: 0; }
 }

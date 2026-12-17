@@ -59,6 +59,32 @@
 
       <!-- Prescriptions -->
       <div class="controls">
+        <!-- Frame size + PD (In a Frame mode only) -->
+        <section class="card rx fit-card">
+          <h2>Frame &amp; PD</h2>
+          <div class="rx-row rx-row-size">
+            <span class="field-label">Frame size</span>
+            <div class="frame-size">
+              <div class="frame-size-main">
+                <strong id="frameSize">– x –</strong>
+                <span>lens width x bridge</span>
+              </div>
+              <span id="frameSizeNote">Height – mm</span>
+            </div>
+          </div>
+          <div class="rx-row">
+            <label class="field-label" for="pd">PD</label>
+            <div class="slider-row">
+              <span class="slider-end">54</span>
+              <div class="slider-wrap">
+                <output class="slider-bubble" for="pd">64 mm</output>
+                <input type="range" id="pd" class="power" min="54" max="74" step="1" value="64" />
+              </div>
+              <span class="slider-end">74</span>
+            </div>
+          </div>
+        </section>
+
         <section class="card rx" data-eye="left">
           <h2>Left Lens Prescription</h2>
           <div class="rx-row">
@@ -209,7 +235,7 @@
             <li><b>Edge thickness</b> (minus lens)
               <code>Edge = Centre + sag</code>
               <span>At y = 30 mm (red ring): the spreadsheet's Edge. At y = 35 mm: the outer edge of the uncut 70 mm lens.</span>
-              <span>In a Frame: the same formula at each point of the frame shape, using that point's distance from the optical centre (placed by PD 64) and the power in that direction.</span></li>
+              <span>In a Frame: the same formula at each point of the frame shape, using that point's distance from the optical centre and the power in that direction. The optical centre is placed by the PD slider: decentration = (lens width + bridge − PD) ÷ 2.</span></li>
           </ol>
           <div class="info-example" id="infoExample"></div>
         </div>

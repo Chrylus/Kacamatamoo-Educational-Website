@@ -2,7 +2,7 @@ import {
   INDICES, DEFAULT_AXIS, STANDARD, DECENTRATION, EDGE_DISTANCE,
   makeLens, curveRadius, sagitta, kombinasi, formatSphere, formatAxis,
 } from './optics.js';
-import { DualLensViewer, FrameViewer } from './viewers.js';
+import { DualLensViewer, FrameViewer, frameSize } from './viewers.js';
 import { LENS_ONLY_DIAMETER } from './geometry.js';
 
 /* ------------------------------------------------------------------ *
@@ -16,12 +16,14 @@ const SLIDERS = {
   sphere: { toValue: (s) => -s * POWER_STEP, toSlider: (v) => Math.round(-v / POWER_STEP), format: formatSphere, unit: 'dioptres' },
   cylinder: { toValue: (s) => -s * POWER_STEP, toSlider: (v) => Math.round(-v / POWER_STEP), format: formatSphere, unit: 'dioptres' },
   axis: { toValue: (s) => s, toSlider: (v) => v, format: formatAxis, unit: 'degrees' },
+  pd: { toValue: (s) => s, toSlider: (v) => v, format: (v) => `${Math.round(v)} mm`, unit: '' },
 };
 
 const state = {
   mode: 'lens', // 'lens' | 'frame'
   material: 'acetate',
   shape: 'round',
+  pd: STANDARD.pd, // In a Frame only; Lens Only keeps the fixed PD 64
   eyes: {
     left: { sphere: -5.0, cylinder: 0, axis: DEFAULT_AXIS, index: 1.74 },
     right: { sphere: -2.5, cylinder: 0, axis: DEFAULT_AXIS, index: 1.5 },
@@ -47,7 +49,7 @@ const frameViewer = new FrameViewer($('#frameCanvas'), {
  * Prescription controls
  * ------------------------------------------------------------------ */
 
-for (const card of $$('.rx')) {
+for (const card of $$('.rx[data-eye]')) {
   const eye = card.dataset.eye;
   const group = $('.index-group', card);
 
@@ -81,6 +83,20 @@ for (const card of $$('.rx')) {
     });
     positionBubble(slider, bubble, conf);
   }
+}
+
+// PD slider (In a Frame): moves the optical centres, so the thickest edge changes
+{
+  const slider = $('#pd');
+  const bubble = $('.slider-bubble[for="pd"]');
+  const conf = SLIDERS.pd;
+  slider.value = state.pd;
+  slider.addEventListener('input', () => {
+    state.pd = Number(slider.value);
+    positionBubble(slider, bubble, conf);
+    update();
+  });
+  positionBubble(slider, bubble, conf);
 }
 
 function syncIndexButtons(group, value) {
@@ -152,13 +168,24 @@ function render() {
     writeLensInfo('left', state.eyes.left, l);
     writeLensInfo('right', state.eyes.right, r);
   } else {
-    const info = frameViewer.setConfig({ left, right, material: state.material, shape: state.shape });
+    const info = frameViewer.setConfig({ left, right, material: state.material, shape: state.shape, pd: state.pd });
+    writeFrameSize();
     for (const eye of ['left', 'right']) {
       const { index } = state.eyes[eye];
       $(`.frame-readout [data-eye="${eye}"] strong`).textContent =
         `${rxText(state.eyes[eye])} · ${index.toFixed(2)} → edge up to ${mm(info[eye].maxEdge)}`;
     }
   }
+}
+
+/** Frame size "A □ DBL", lens height, and the decentration the chosen PD gives. */
+function writeFrameSize() {
+  const { a, b, dbl } = frameSize(state.shape);
+  const A = Math.round(a), DBL = Math.round(dbl);
+  const dec = (A + DBL - state.pd) / 2; // per lens; positive = optical centre moved towards the nose
+  const decText = dec === 0 ? 'centred' : `${Math.abs(dec)} mm ${dec > 0 ? 'nasal' : 'temporal'}`;
+  $('#frameSize').textContent = `${A} x ${DBL}`;
+  $('#frameSizeNote').textContent = `Height ${Math.round(b)} mm · optical centre ${decText}`;
 }
 
 function writeLensInfo(eye, rx, thick) {
